@@ -99,8 +99,9 @@
   .btnwrap{border-top:2px solid var(--border);padding:20px;flex:none}
   .cta{width:100%;background:var(--primary);color:#fff;font-size:24px;font-weight:700;padding:20px 0;border-radius:10px}
   .cta:disabled{background:#e6e6e6;color:var(--disable);cursor:not-allowed;filter:none}
-  .list{flex:1;min-height:0;overflow:auto;padding:20px}
-  .oh{display:flex;gap:20px;align-items:center;border-bottom:2px solid var(--border);padding-bottom:20px;margin-bottom:12px}
+  .list{flex:1;min-height:0;overflow:auto;padding:0 20px 20px}
+  .oh{position:sticky;top:0;z-index:2;background:#fff;display:flex;gap:20px;align-items:center;border-bottom:2px solid var(--border);padding:20px;margin:0 -20px 12px}
+  .oh::after{content:'';position:absolute;left:0;right:0;top:calc(100% + 2px);height:12px;background:#fff}
   .oh .a{display:flex;gap:8px;align-items:center;white-space:nowrap;font-size:20px}
   .oh .a b{font-size:24px;color:var(--primary)}
   .oh .t{flex:1;text-align:right;color:var(--gray);font-size:16px}
@@ -111,6 +112,10 @@
   .oi.off,.oi.off .o{color:var(--disable);text-decoration:line-through}
   .tag{background:var(--gray);color:#fff;font-weight:700;font-size:16px;padding:4px 8px;border-radius:4px;text-decoration:none}
   .oi.off .tag{background:var(--disable)}
+  .list,#cart,.rows{scrollbar-width:thin;scrollbar-color:#b5b5b5 transparent}
+  .list::-webkit-scrollbar,#cart::-webkit-scrollbar{width:8px}
+  .list::-webkit-scrollbar-thumb,#cart::-webkit-scrollbar-thumb{background:#b5b5b5;border-radius:4px}
+  .list{scroll-behavior:smooth;overscroll-behavior:contain}
   /* ===== Dialog / toast ===== */
   .backdrop{position:absolute;inset:0;background:rgba(0,0,0,.6);display:none;z-index:20}
   .backdrop.on{display:block}
@@ -189,8 +194,7 @@ const ORDERS = [
     {qty:1,name:'清燉牛肉麵',opt:'細麵 / 加菜 / 不辣',price:140,stock:0}]},
   {no:'1398', time:'2026/11/07 12:16', items:[
     {qty:1,name:'燙青菜',price:40},{qty:1,name:'滷味拼盤 (小)',price:80}]},
-  {no:'0006', time:'2026/10/28 17:49', items:[
-    {qty:1,name:'燙青菜',price:40},{qty:1,name:'清燉牛肉麵',opt:'細麵 / 不辣',price:140},{qty:1,name:'招牌仙草茶',price:35}]},
+  {no:'0006', time:'2026/10/28 17:49', items:[{qty:1,name:'燙青菜',price:40},{qty:1,name:'清燉牛肉麵',opt:'細麵 / 不辣',price:140},{qty:1,name:'招牌仙草茶',price:35},{qty:2,name:'滷蛋',price:15},{qty:1,name:'豆干',price:20},{qty:1,name:'海帶',price:20},{qty:1,name:'豬耳朵',price:60},{qty:1,name:'油豆腐',price:25},{qty:1,name:'酸辣湯',opt:'加辣',price:50},{qty:1,name:'小黃瓜',price:30},{qty:1,name:'涼拌木耳',price:45},{qty:1,name:'紅茶',opt:'微糖 / 少冰',price:25}]},
   {no:'0284', time:'2026/10/17 12:04', items:[
     {qty:1,name:'燙青菜',price:40},{qty:1,name:'滷味拼盤 (小)',price:80},{qty:2,name:'清燉牛肉麵',opt:'細麵 / 加菜',price:140},{qty:1,name:'招牌仙草茶',price:35}].slice(0,4)},
   {no:'0129', time:'2026/10/08 11:32', items:[
@@ -204,7 +208,7 @@ const ORDERS_IN = [
     {qty:1,name:'招牌仙草茶',price:35},
     {qty:1,name:'溏心蛋',price:20,stock:0}]},
   {no:'0377', time:'2026/11/22 12:10', items:[
-    {qty:1,name:'親子丼',price:95},{qty:1,name:'味噌湯',price:25}]},
+    {qty:1,name:'親子丼',price:95},{qty:1,name:'味噌湯',price:25},{qty:1,name:'牛丼',price:110},{qty:1,name:'豬排丼',price:105},{qty:2,name:'煎餃 (6 顆)',price:60},{qty:1,name:'炸雞塊',price:70},{qty:1,name:'溏心蛋',price:20},{qty:1,name:'涼拌小黃瓜',price:30},{qty:1,name:'烏龍茶',price:30},{qty:1,name:'招牌仙草茶',price:35},{qty:1,name:'鹽味拉麵',price:95},{qty:1,name:'醬油拉麵',price:95}]},
   {no:'0251', time:'2026/11/09 19:03', items:[
     {qty:2,name:'醬油拉麵',price:95},{qty:1,name:'炸雞塊',price:70},{qty:1,name:'烏龍茶',price:30}]},
   {no:'0188', time:'2026/10/26 11:55', items:[
