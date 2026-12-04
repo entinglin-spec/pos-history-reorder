@@ -277,7 +277,7 @@ function renderHistory(){
   if(!state.searched){
     rows.innerHTML = `<div class="empty"><div>請輸入手機號碼<br>查詢歷史訂單</div></div>`;
   } else if(!state.found){
-    rows.innerHTML = `<div class="empty"><div>查無此手機號碼的歷史訂單<br>請確認號碼後重新查詢</div></div>`;
+    rows.innerHTML = `<div class="empty"><div>尚無點餐紀錄</div></div>`;
   } else {
     rows.innerHTML = orders().map(o=>{
       const [d,t] = o.time.split(' ');
