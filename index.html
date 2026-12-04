@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS 歷史訂單再點一次 Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Open+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --menu-bg:#0a1e2b; --primary:#5baea4; --primary-light:#deefed; --secondary:#5baea3;
+    --border:#dcdddd; --gray:#6c6c6c; --disable:#bababa; --th-bg:#f3f3f4; --title-bg:#7b7b7b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;overflow:hidden}
+  body{font-family:Inter,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+       -webkit-user-select:none;user-select:none;display:flex;align-items:center;justify-content:center}
+  #stage{width:1366px;height:768px;position:relative;overflow:hidden;background:#fff;flex:none;transform-origin:center center}
+  .screen{position:absolute;inset:0;display:none}
+  .screen.on{display:block}
+  button{font-family:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  button:active{filter:brightness(.92)}
+  /* ===== Menu ===== */
+  #menu img.bg{position:absolute;inset:0;width:1366px;height:768px;object-fit:cover}
+  .btn4{position:absolute;left:1056px;top:560px;width:303px;background:#fff;padding:8px;border-radius:0 0 10px 10px;display:flex;flex-direction:column;gap:8px}
+  .btn4 .brow{display:flex;gap:8px}
+  .btn4 button{flex:1;padding:10px;line-height:1.15;border-radius:10px;font-size:24px;color:#fff;background:var(--title-bg)}
+  .btn4 button.g{background:var(--primary)}
+  #cart{position:absolute;left:1058px;top:156px;width:301px;height:404px;background:#ebebeb;padding:0 7px 0 7px;overflow:auto}
+  .cart-item{padding:12px 0 10px;border-bottom:1px solid #d5d5d5}
+  .cart-item:last-of-type{border-bottom:0}
+  .cart-item .l1{display:flex;justify-content:space-between;font-weight:700;font-size:16px;color:#232323;line-height:1.1}
+  .cart-item .l1 small{font-weight:400;font-size:12px;color:#777;margin-left:4px}
+  .cart-item .l2{display:flex;align-items:center;gap:0;margin-top:8px;height:22px}
+  .cart-item .p{width:76px;color:#8a8a8a;font-size:15px}
+  .cart-item .q{width:34px;text-align:center;color:#111;font-weight:700;font-size:15px}
+  .cart-item .ctl{width:18px;height:18px;border-radius:50%;background:#111;position:relative;padding:0}
+  .cart-item .ctl::before{content:"";position:absolute;left:4px;right:4px;top:8px;height:2px;background:#ebebeb}
+  .cart-item .ctl.plus::after{content:"";position:absolute;top:4px;bottom:4px;left:8px;width:2px;background:#ebebeb}
+  .cart-item .del{margin-left:auto;margin-right:6px;width:22px;height:22px;background:none;padding:0;color:#9a9a9a;font-size:0}
+  .cart-item .del svg{width:18px;height:18px;stroke:#9a9a9a;fill:none;stroke-width:1.6}
+  .cart-sep{border-top:2px solid #232323;margin-top:6px}
+  .cart-disc{display:flex;justify-content:space-between;font-weight:700;font-size:15px;color:#5b2a86;padding:8px 0 9px;line-height:1.1}
+  .cart-disc.b{border-top:2px solid #232323}
+  /* menu overlays */
+  .side{position:absolute;left:7px;top:103px;width:68px;display:flex;flex-direction:column;gap:12px;background:#0a1e2b;padding:0 0 8px}
+  .side button{height:68px;border-radius:8px;background:#d3d3d3;color:#8a8a8a;font-size:25px}
+  .side button.on{background:#14b8a6;color:#fff}
+  .cats{position:absolute;left:96px;top:4px;width:960px;height:96px;background:#0a1e2b;display:flex;gap:10px;padding-top:3px}
+  .cats button{width:181px;height:89px;border-radius:8px;background:#e4e4e4;color:#8a8a8a;font-size:25px;font-weight:700;line-height:1.2;padding:0 12px}
+  .cats button.on{background:#14b8a6;color:#fff}
+  .grid{position:absolute;left:96px;top:104px;width:960px;height:664px;background:#0a1e2b;display:flex;flex-wrap:wrap;gap:10px 10px;align-content:flex-start;padding-top:8px;overflow:hidden}
+  .dish{position:relative;width:181px;height:181px;margin-right:0;background:#e4e4e4;border-radius:6px;padding:0;overflow:hidden;text-align:left;display:flex;flex-direction:column;border:3px solid transparent}
+  .dish.in{border-color:#14b8a6;background:#e4e4e4}
+  .dish .bd{height:28px;background:#14b8a6;color:#fff;text-align:center;font-weight:700;font-size:19px;line-height:28px;margin:-3px -3px 0}
+  .dish .dn{margin:0 14px;font-size:22px;font-weight:700;color:#8a8a8a;line-height:1.2;padding-bottom:10px;border-bottom:1px solid #aaa;flex:none;margin-top:auto}
+  .dish.in .dn{margin-top:14px}
+  .dish .dp{margin:10px 14px auto;font-size:20px;font-weight:700;color:#14b8a6}
+  .dish:not(.in) .dn{margin-top:50px}
+  .mode{position:absolute;left:1060px;top:108px;width:100px;height:38px;background:#fff;font-weight:700;font-size:17px;line-height:38px;padding-left:2px;color:#111}
+  .pay{position:absolute;left:1131px;top:690px;width:228px;height:68px;background:#fbd56e;border-radius:8px;display:flex;align-items:center;padding:0 12px;font-size:26px;color:#8a6a1f;font-weight:700}
+  .pay .tt{margin-left:auto;margin-right:24px;font-weight:400}
+  .pay .n{position:absolute;right:2px;top:-2px;background:#e11;color:#fff;border-radius:4px;font-size:13px;width:20px;height:20px;text-align:center;line-height:20px;font-weight:700}
+  /* ===== History ===== */
+  .hdr{position:absolute;left:0;top:0;width:1366px;height:90px;background:var(--menu-bg);border-bottom:2px solid #fff;display:flex;align-items:center;justify-content:space-between;padding:15px 20px;color:#fff}
+  .hdr .x{width:60px;height:60px;background:none;padding:0}
+  .hdr .x img{width:60px;height:60px;display:block}
+  .hdr .tip{font-size:24px}
+  .hdr h1{position:absolute;left:50%;top:calc(50% - 25px);transform:translateX(-50%);font-size:36px;font-weight:700;white-space:nowrap}
+  .container{position:absolute;left:0;top:90px;width:1366px;height:678px;background:var(--menu-bg);padding:20px}
+  .content{display:flex;gap:20px;height:100%}
+  .table{width:903px;flex:none;background:#fff;border:2px solid var(--border);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+  .th{background:var(--th-bg);display:flex;gap:20px;align-items:center;padding:12px 20px;font-size:20px;flex:none}
+  .th div:nth-child(1){width:120px}.th div:nth-child(2){width:240px}.th div:nth-child(3){flex:1}
+  .rows{flex:1;display:flex;flex-direction:column;min-height:0}
+  .empty{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--gray);font-size:24px;line-height:normal}
+  .row{flex:1;display:flex;gap:20px;align-items:center;padding:20px;border-bottom:2px solid var(--border);cursor:pointer;min-height:0}
+  .row:last-child{border-bottom:0}
+  .row.sel{background:var(--primary-light)}
+  .row .no{width:120px;flex:none;font-size:28px;font-weight:700;color:var(--primary)}
+  .row .tm{width:160px;flex:none;font-size:20px;color:#000}
+  .row .it{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;justify-content:center}
+  .row .it .n{font-size:24px;color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .it .c{font-size:20px;color:var(--gray)}
+  .row img{width:32px;height:32px;flex:none}
+  .right{flex:1;min-width:0;display:flex;flex-direction:column;gap:20px;height:100%}
+  .tf{background:#fff;border-radius:10px;padding:15px;display:flex;align-items:center;gap:8px;flex:none;height:62px;font-size:24px}
+  .tf .v{flex:1;color:#000;white-space:nowrap;overflow:hidden}
+  .tf .v.ph{color:#7b7b7b}
+  .tf .clr{width:24px;height:24px;background:none;padding:0;flex:none}
+  .tf .clr img{width:24px;height:24px;display:block}
+  .tf .err{color:#d33}
+  .panel{flex:1;min-height:0;background:#fff;border:2px solid var(--border);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+  .keys{flex:1;min-height:0;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .krow{flex:1;display:flex;gap:8px}
+  .key{flex:1;background:var(--border);border-radius:10px;font-family:"Open Sans",Inter,sans-serif;font-weight:700;font-size:32px;color:var(--gray);display:flex;align-items:center;justify-content:center}
+  .key.dark{background:var(--menu-bg)}
+  .key.dark img{width:30px;height:30px}
+  .btnwrap{border-top:2px solid var(--border);padding:20px;flex:none}
+  .cta{width:100%;background:var(--primary);color:#fff;font-size:24px;font-weight:700;padding:20px 0;border-radius:10px}
+  .cta:disabled{background:#e6e6e6;color:var(--disable);cursor:not-allowed;filter:none}
+  .list{flex:1;min-height:0;overflow:auto;padding:20px}
+  .oh{display:flex;gap:20px;align-items:center;border-bottom:2px solid var(--border);padding-bottom:20px;margin-bottom:12px}
+  .oh .a{display:flex;gap:8px;align-items:center;white-space:nowrap;font-size:20px}
+  .oh .a b{font-size:24px;color:var(--primary)}
+  .oh .t{flex:1;text-align:right;color:var(--gray);font-size:16px}
+  .oi{display:flex;gap:12px;border-bottom:2px solid var(--border);padding-bottom:12px;margin-bottom:12px;font-size:24px;color:#000}
+  .oi:last-child{border-bottom:0}
+  .oi .c{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+  .oi .o{font-size:16px;color:var(--gray)}
+  .oi.off,.oi.off .o{color:var(--disable);text-decoration:line-through}
+  .tag{background:var(--gray);color:#fff;font-weight:700;font-size:16px;padding:4px 8px;border-radius:4px;text-decoration:none}
+  .oi.off .tag{background:var(--disable)}
+  /* ===== Dialog / toast ===== */
+  .backdrop{position:absolute;inset:0;background:rgba(0,0,0,.6);display:none;z-index:20}
+  .backdrop.on{display:block}
+  .dialog{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:600px;background:#fff;padding:40px 0;display:none;flex-direction:column;align-items:center;gap:40px;z-index:21}
+  .dialog.on{display:flex}
+  .dialog .text{display:flex;flex-direction:column;gap:40px;align-items:center;padding:20px 0}
+  .dialog .title{display:flex;gap:20px;align-items:center;font-size:28px;font-weight:700;color:#232323}
+  .dialog .title img{width:32px;height:32px}
+  .dialog .body{width:468px;font-size:24px;color:#646464;white-space:pre-wrap;line-height:normal}
+  .dialog .acts{display:flex;gap:60px}
+  .dialog .acts button{font-size:28px;font-weight:700;padding:20px 60px;border-radius:10px;background:var(--secondary);color:#fff;border:2px solid var(--secondary)}
+  .dialog .acts button.sec{background:#fff;color:var(--secondary)}
+  #toast{position:absolute;left:50%;top:40px;transform:translate(-50%,-120px);background:rgba(20,20,20,.92);color:#fff;font-size:24px;padding:16px 32px;border-radius:10px;z-index:30;transition:transform .3s;white-space:nowrap}
+  #toast.on{transform:translate(-50%,0)}
+  #hint{position:fixed;left:12px;bottom:8px;color:#8aa;font-size:12px;font-family:sans-serif;z-index:99;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 菜單頁 -->
+  <section class="screen on" id="menu">
+    <img class="bg" src="assets/menu.png" alt="">
+    <div class="side" id="side"></div>
+    <div class="cats" id="cats"></div>
+    <div class="grid" id="grid"></div>
+    <div class="mode" id="modeLbl"></div>
+    <div id="cart"></div>
+    <div class="pay"><span>付款</span><span class="tt" id="payTotal">$ 105</span><span class="n" id="payN">1</span></div>
+    <div class="btn4">
+      <div class="brow"><button>優惠券</button><button>點數</button></div>
+      <div class="brow"><button class="g" data-act="openHistory">再點一次</button><button class="g">掛單</button></div>
+    </div>
+  </section>
+
+  <!-- 歷史訂單 -->
+  <section class="screen" id="history">
+    <div class="hdr">
+      <button class="x" data-act="closeHistory" aria-label="關閉"><img src="assets/cancel.svg" alt=""></button>
+      <div class="tip" id="tip"></div>
+      <h1>歷史訂單</h1>
+    </div>
+    <div class="container"><div class="content">
+      <div class="table">
+        <div class="th"><div>訂單編號</div><div>訂單時間</div><div>品項</div></div>
+        <div class="rows" id="rows"></div>
+      </div>
+      <div class="right">
+        <div class="tf" id="tf"></div>
+        <div class="panel" id="panel"></div>
+      </div>
+    </div></div>
+  </section>
+
+  <div class="backdrop" id="backdrop"></div>
+  <div class="dialog" id="dialog"></div>
+  <div id="toast"></div>
+</div>
+<div id="hint">示範手機號碼：0912345678（其他號碼會查無訂單）</div>
+
+<script>
+const CATS=[
+ {n:'日式丼飯系列(不附湯)',items:[['親子丼',95],['牛丼',110],['豬排丼',105],['鰻魚丼',180],['天丼',130]]},
+ {n:'日式拉麵-特製系列',items:[['正宗黑蒜油拉麵',115],['濃厚醬油拉麵',105],['地獄拉麵',90],['辛味噌拉麵',90],['焦蔥拉麵',90],['黑胡麻拉麵',95],['微辛擔擔麵',105],['太陽蕃茄拉麵',108],['肉多多拉麵',1143],['魚介豚骨拉麵',150],['岩烤海苔拉麵',120]]},
+ {n:'日式拉麵-本格系列',items:[['鹽味拉麵',95],['醬油拉麵',95],['味噌拉麵',100],['豚骨拉麵',110]]},
+ {n:'日式拉麵-濃厚系列',items:[['濃厚豚骨拉麵',125],['濃厚魚介沾麵',130],['背脂拉麵',120]]},
+ {n:'日式拉麵-風味系列',items:[['咖哩拉麵',115],['泡菜拉麵',110],['海鮮拉麵',135],['麻辣拉麵',120]]},
+];
+const DEMO_PHONE = '0912345678';
+// stock: undefined = 供應正常；數字 = 剩餘份數（0 = 售完）
+const ORDERS = [
+  {no:'0390', time:'2026/11/30 11:28', items:[
+    {qty:2,name:'燙青菜',price:40,stock:1},
+    {qty:1,name:'紅燒牛肉麵',opt:'細麵 / 加菜 / 不辣',price:150},
+    {qty:1,name:'滷味拼盤 (小)',price:80},
+    {qty:1,name:'清燉牛肉麵',opt:'細麵 / 加菜 / 不辣',price:140,stock:0}]},
+  {no:'1398', time:'2026/11/07 12:16', items:[
+    {qty:1,name:'燙青菜',price:40},{qty:1,name:'滷味拼盤 (小)',price:80}]},
+  {no:'0006', time:'2026/10/28 17:49', items:[
+    {qty:1,name:'燙青菜',price:40},{qty:1,name:'清燉牛肉麵',opt:'細麵 / 不辣',price:140},{qty:1,name:'招牌仙草茶',price:35}]},
+  {no:'0284', time:'2026/10/17 12:04', items:[
+    {qty:1,name:'燙青菜',price:40},{qty:1,name:'滷味拼盤 (小)',price:80},{qty:2,name:'清燉牛肉麵',opt:'細麵 / 加菜',price:140},{qty:1,name:'招牌仙草茶',price:35}].slice(0,4)},
+  {no:'0129', time:'2026/10/08 11:32', items:[
+    {qty:1,name:'燙青菜',price:40},{qty:1,name:'清燉牛肉麵',opt:'細麵 / 不辣',price:140},{qty:1,name:'招牌仙草茶',price:35}]},
+];
+// 0284 共 5 項：1+1+2+1
+const ORDERS_IN = [
+  {no:'0412', time:'2026/12/01 18:42', items:[
+    {qty:1,name:'豚骨拉麵',opt:'硬麵 / 少油',price:110},
+    {qty:2,name:'煎餃 (6 顆)',price:60,stock:1},
+    {qty:1,name:'招牌仙草茶',price:35},
+    {qty:1,name:'溏心蛋',price:20,stock:0}]},
+  {no:'0377', time:'2026/11/22 12:10', items:[
+    {qty:1,name:'親子丼',price:95},{qty:1,name:'味噌湯',price:25}]},
+  {no:'0251', time:'2026/11/09 19:03', items:[
+    {qty:2,name:'醬油拉麵',price:95},{qty:1,name:'炸雞塊',price:70},{qty:1,name:'烏龍茶',price:30}]},
+  {no:'0188', time:'2026/10/26 11:55', items:[
+    {qty:1,name:'鹽味拉麵',price:95},{qty:1,name:'燙青菜',price:40},{qty:1,name:'招牌仙草茶',price:35}]},
+  {no:'0093', time:'2026/10/12 20:21', items:[
+    {qty:1,name:'牛丼',price:110},{qty:1,name:'味噌湯',price:25},{qty:1,name:'烏龍茶',price:30}]},
+];
+const state = {
+  mode:'in', cat:0,
+  screen:'menu', phone:'', searched:false, found:false, selected:null, dialog:false,
+  cart:[], toastTimer:null
+};
+const $ = id => document.getElementById(id);
+const orders = () => state.mode==='in' ? ORDERS_IN : ORDERS;
+const qtyOf = o => o.items.reduce((s,i)=>s+i.qty,0);
+const addable = i => i.stock===undefined ? i.qty : Math.min(i.qty, i.stock);
+const hasChange = o => o.items.some(i => addable(i)!==i.qty);
+
+/* ---- scale stage to viewport ---- */
+function fit(){
+  const s = Math.min(innerWidth/1366, innerHeight/768);
+  $('stage').style.transform = `scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+
+/* ---- renderers ---- */
+const TRASH='<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+function renderMenuTop(){
+  $('side').innerHTML = [['in','內用'],['out','外帶'],['x','外送']].map(([k,l])=>`<button class="${state.mode===k?'on':''}" data-act="setMode" data-m="${k}">${l}</button>`).join('');
+  $('cats').innerHTML = CATS.map((c,i)=>`<button class="${i===state.cat?'on':''}" data-act="setCat" data-i="${i}">${c.n.replace('-','-<br>').replace('(','<br>(')}</button>`).join('');
+  $('grid').innerHTML = CATS[state.cat].items.map(([n,pr],i)=>{
+    const q = state.cart.filter(c=>c.name===n).reduce((a,c)=>a+c.qty,0);
+    return `<button class="dish ${q?'in':''}" data-act="addDish" data-i="${i}">${q?`<div class="bd">X ${q}</div>`:''}<div class="dn">${n}</div><div class="dp">$ ${pr}</div></button>`;
+  }).join('');
+  $('modeLbl').textContent = state.mode==='in' ? '內用' : '外帶';
+}
+function renderMenu(){
+  renderMenuTop();
+  const sum = state.cart.reduce((s,i)=>s+i.price*i.qty,0);
+  const disc = sum>=100 ? 10 : 0;
+  const total = sum - disc;
+  const n = state.cart.reduce((s,i)=>s+i.qty,0);
+  const pts = Math.floor(total/30);
+  $('cart').innerHTML = !n ? '' : state.cart.map((i,idx)=>`
+    <div class="cart-item">
+      <div class="l1"><span>${i.name}${i.opt?`<small>${i.opt}</small>`:''}</span><span>$ ${i.price*i.qty}</span></div>
+      <div class="l2"><span class="p">$ ${i.price}</span><button class="ctl" data-act="cartMinus" data-i="${idx}" aria-label="減少"></button><span class="q">${i.qty}</span><button class="ctl plus" data-act="cartPlus" data-i="${idx}" aria-label="增加"></button><button class="del" data-act="cartDel" data-i="${idx}" aria-label="刪除">${TRASH}</button></div>
+    </div>`).join('') +
+    `<div class="cart-sep"></div>` +
+    (disc ? `<div class="cart-disc"><span>滿100折10</span><span>-$ ${disc}</span></div>` : '') +
+    (pts ? `<div class="cart-disc ${disc?'b':''}"><span>30元1點</span><span>${pts} 點</span></div>` : '');
+  $('payTotal').textContent = '$ ' + total;
+  $('payN').textContent = n;
+  $('payN').style.display = n ? '' : 'none';
+}
+
+function renderHistory(){
+  $('tip').textContent = `僅顯示一年內最近 5 筆${state.mode==='in'?'內用':'外帶'}訂單`;
+  // 手機輸入框
+  const v = state.phone;
+  $('tf').innerHTML = `<div class="v ${v?'':'ph'}">${v||'請輸入手機號碼'}</div>` +
+    (v ? `<button class="clr" data-act="clearAll" aria-label="清除"><img src="assets/clear.svg" alt=""></button>` : '');
+
+  // 左側列表
+  const rows = $('rows');
+  if(!state.searched){
+    rows.innerHTML = `<div class="empty"><div>請輸入手機號碼<br>查詢歷史訂單</div></div>`;
+  } else if(!state.found){
+    rows.innerHTML = `<div class="empty"><div>查無此手機號碼的歷史訂單<br>請確認號碼後重新查詢</div></div>`;
+  } else {
+    rows.innerHTML = orders().map(o=>{
+      const [d,t] = o.time.split(' ');
+      return `<div class="row ${o.no===state.selected?'sel':''}" data-act="pick" data-no="${o.no}">
+        <div class="no">${o.no}</div>
+        <div class="tm">${d}<br>${t}</div>
+        <div class="it"><div class="n">${o.items.map(i=>i.name).join('、')}</div><div class="c">共 ${qtyOf(o)} 項</div></div>
+        <img src="assets/chevron.svg" alt=""></div>`;
+    }).join('');
+  }
+
+  // 右側面板
+  const p = $('panel');
+  if(state.found){
+    const o = orders().find(x=>x.no===state.selected);
+    p.innerHTML = `
+      <div class="list">
+        <div class="oh"><div class="a"><span>訂單編號</span><b>${o.no}</b></div><div class="t">${o.time}</div></div>
+        ${o.items.map(i=>{
+          const off = i.stock===0, low = i.stock!==undefined && i.stock>0 && i.stock<i.qty;
+          return `<div class="oi ${off?'off':''}"><div>${i.qty}x</div><div class="c">
+            <div>${i.name}</div>
+            ${i.opt?`<div class="o">${i.opt}</div>`:''}
+            ${off?'<div class="tag">售完</div>':''}${low?`<div class="tag">剩餘 ${i.stock} 份</div>`:''}
+          </div></div>`;}).join('')}
+      </div>
+      <div class="btnwrap"><button class="cta" data-act="reorder">再點一次</button></div>`;
+  } else {
+    const keys = ['1','2','3','4','5','6','7','8','9','C','0','del'];
+    let h = '<div class="keys">';
+    for(let r=0;r<4;r++){
+      h += '<div class="krow">' + keys.slice(r*3,r*3+3).map(k=>
+        k==='del' ? `<button class="key dark" data-act="key" data-k="del" aria-label="刪除"><img src="assets/delete.svg" alt=""></button>`
+                  : `<button class="key" data-act="key" data-k="${k}">${k==='C'?'Ｃ':k}</button>`).join('') + '</div>';
+    }
+    h += `</div><div class="btnwrap"><button class="cta" data-act="search" ${state.phone.length<10?'disabled':''}>查詢</button></div>`;
+    p.innerHTML = h;
+  }
+}
+
+function renderDialog(){
+  const d = $('dialog'), b = $('backdrop');
+  d.classList.toggle('on', state.dialog); b.classList.toggle('on', state.dialog);
+  if(!state.dialog) return;
+  const o = orders().find(x=>x.no===state.selected);
+  const lines = ['以下品項將加入購物車：',''];
+  o.items.filter(i=>addable(i)>0).forEach(i=>lines.push(`${i.name} ×${addable(i)}`));
+  lines.push(''); lines.push('加入後可在購物車修改。');
+  d.innerHTML = `
+    <div class="text">
+      <div class="title"><img src="assets/warn.svg" alt=""><span>部分餐點有異動</span></div>
+      <div class="body">${lines.join('\n')}</div>
+    </div>
+    <div class="acts"><button class="sec" data-act="dlgCancel">取消</button><button data-act="dlgOk">加入購物車</button></div>`;
+}
+
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(state.toastTimer); state.toastTimer = setTimeout(()=>t.classList.remove('on'), 2200);
+}
+
+function go(screen){
+  state.screen = screen;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===screen));
+  if(screen==='menu') renderMenu(); else renderHistory();
+}
+
+function addToCart(o){
+  o.items.forEach(i=>{
+    const q = addable(i); if(!q) return;
+    const ex = state.cart.find(c=>c.name===i.name && c.opt===(i.opt||''));
+    if(ex) ex.qty += q; else state.cart.push({name:i.name, price:i.price, qty:q, opt:i.opt||''});
+  });
+}
+
+/* ---- actions ---- */
+const actions = {
+  setMode(el){ if(el.dataset.m==='x') return; state.mode=el.dataset.m; renderMenu(); },
+  setCat(el){ state.cat=+el.dataset.i; renderMenu(); },
+  addDish(el){
+    const [n,pr]=CATS[state.cat].items[+el.dataset.i];
+    const ex=state.cart.find(c=>c.name===n&&!c.opt); if(ex) ex.qty++; else state.cart.push({name:n,price:pr,qty:1,opt:''});
+    renderMenu();
+  },
+  cartPlus(el){ state.cart[el.dataset.i].qty++; renderMenu(); },
+  cartMinus(el){ const c=state.cart[el.dataset.i]; if(c.qty>1) c.qty--; else state.cart.splice(el.dataset.i,1); renderMenu(); },
+  cartDel(el){ state.cart.splice(el.dataset.i,1); renderMenu(); },
+  openHistory(){ state.phone=''; state.searched=false; state.found=false; state.selected=null; go('history'); },
+  closeHistory(){ go('menu'); },
+  key(el){
+    const k = el.dataset.k;
+    if(k==='C') state.phone='';
+    else if(k==='del') state.phone = state.phone.slice(0,-1);
+    else if(state.phone.length<10) state.phone += k;
+    renderHistory();
+  },
+  clearAll(){ state.phone=''; state.searched=false; state.found=false; state.selected=null; renderHistory(); },
+  search(){
+    state.searched = true;
+    state.found = state.phone===DEMO_PHONE;
+    state.selected = state.found ? orders()[0].no : null;
+    renderHistory();
+  },
+  pick(el){ state.selected = el.dataset.no; renderHistory(); },
+  reorder(){
+    const o = orders().find(x=>x.no===state.selected);
+    if(hasChange(o)){ state.dialog = true; renderDialog(); }
+    else { addToCart(o); go('menu'); toast('已將訂單 '+o.no+' 加入購物車'); }
+  },
+  dlgCancel(){ state.dialog=false; renderDialog(); },
+  dlgOk(){
+    const o = orders().find(x=>x.no===state.selected);
+    state.dialog=false; renderDialog();
+    addToCart(o); go('menu'); toast('已將訂單 '+o.no+' 加入購物車');
+  },
+};
+document.addEventListener('click', e=>{
+  const el = e.target.closest('[data-act]'); if(!el) return;
+  actions[el.dataset.act] && actions[el.dataset.act](el);
+});
+// 實體鍵盤輸入（方便展示）
+document.addEventListener('keydown', e=>{
+  if(state.screen!=='history' || state.found || state.dialog) return;
+  if(/^\d$/.test(e.key)){ if(state.phone.length<10){state.phone+=e.key; renderHistory();} }
+  else if(e.key==='Backspace'){ state.phone=state.phone.slice(0,-1); renderHistory(); }
+  else if(e.key==="Enter" && state.phone.length>=10) actions.search();
+});
+
+renderMenu();
+</script>
+</body>
+</html>
